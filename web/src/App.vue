@@ -18,11 +18,12 @@ const networkSettings = ref({
   tun_auto_redirect: false,
   tun_strict_route: false,
   lan_proxy: { enabled: false, mode: 'all', clients: [], bypass_cidrs: [] },
-  dns: { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [] },
+  dns: { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [], nameserver_policy: {} },
 })
 const newLANClient = ref({ name: '', ip: '', mac: '', action: 'direct' })
 const bypassCIDRText = ref('')
 const customDNSText = ref('')
+const nameserverPolicyText = ref('')
 const groups = ref([])
 const subscriptions = ref([])
 const updateCheck = ref(null)
@@ -378,16 +379,34 @@ async function loadNetwork() {
       tun_auto_redirect: network.value.tun_auto_redirect || false,
       tun_strict_route: network.value.tun_strict_route || false,
       lan_proxy: JSON.parse(JSON.stringify(network.value.lan_proxy || { enabled: false, mode: 'all', clients: [], bypass_cidrs: [] })),
-      dns: JSON.parse(JSON.stringify(network.value.dns || { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [] })),
+      dns: JSON.parse(JSON.stringify(network.value.dns || { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [], nameserver_policy: {} })),
     }
     bypassCIDRText.value = networkSettings.value.lan_proxy.bypass_cidrs.join('\n')
     customDNSText.value = networkSettings.value.dns.custom_nameservers.join('\n')
+    nameserverPolicyText.value = Object.entries(networkSettings.value.dns.nameserver_policy || {}).flatMap(([domain, servers]) => (servers || []).map((server) => `${domain} = ${server}`)).join('\n')
     newLANClient.value.action = networkSettings.value.lan_proxy.mode === 'selected' ? 'proxy' : 'direct'
   } catch (err) { error.value = err.message }
 }
 
 function splitNetworkLines(value) {
   return value.split(/[\r\n,;]+/).map((item) => item.trim()).filter(Boolean)
+}
+
+function parseNameserverPolicy(value) {
+  const policy = {}
+  for (const raw of value.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) continue
+    const index = line.indexOf('=')
+    if (index <= 0 || index === line.length - 1) throw new Error('DNS 域名策略格式应为：域名 = 上游服务器')
+    const domain = line.slice(0, index).trim()
+    let server = line.slice(index + 1).trim()
+    if (server.toLowerCase().startsWith('server:')) server = server.slice(7).trim()
+    if (!domain || !server) throw new Error('DNS 域名策略格式应为：域名 = 上游服务器')
+    if (!policy[domain]) policy[domain] = []
+    if (!policy[domain].includes(server)) policy[domain].push(server)
+  }
+  return policy
 }
 
 function changeLANMode(mode) {
@@ -449,6 +468,7 @@ async function saveNetworkSettings() {
     const settings = JSON.parse(JSON.stringify(networkSettings.value))
     settings.lan_proxy.bypass_cidrs = splitNetworkLines(bypassCIDRText.value)
     settings.dns.custom_nameservers = splitNetworkLines(customDNSText.value)
+    settings.dns.nameserver_policy = parseNameserverPolicy(nameserverPolicyText.value)
     network.value = await api('/api/network/settings', { method: 'POST', body: JSON.stringify(settings) })
     await loadNetwork()
     message.value = network.value.capture_active ? '网络接管已开启，自动恢复观察期仍在运行' : '网络设置已保存'
@@ -978,6 +998,11 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
         <article v-if="networkSettings.dns.mode === 'custom'" class="panel">
           <div class="panel-heading"><div><h3>自定义 DNS 上游</h3><p>填写 IP 地址；支持路由器或局域网 DNS。</p></div></div>
           <label class="network-field">DNS 服务器<textarea v-model="customDNSText" rows="3" placeholder="例如 192.168.100.1，每行一个" :disabled="busy || network?.capture_active"></textarea></label>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading"><div><h3>DNS 域名策略</h3><p>为指定域名指定 DNS 上游；每行一条：域名 = 上游服务器。支持 DoH URL，例如 *.bestvmr.com = https://dns.example.com/dns-query。</p></div></div>
+          <label class="network-field">nameserver-policy<textarea v-model="nameserverPolicyText" rows="4" placeholder="*.bestvmr.com = https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query" :disabled="busy || network?.capture_active"></textarea></label>
         </article>
 
         <article class="panel network-actions">
