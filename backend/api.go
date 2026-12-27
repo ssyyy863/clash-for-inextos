@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -105,6 +106,23 @@ func (a *API) system(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, a.systemInfo())
 }
 
+func hostDevice() string {
+	for _, path := range []string{
+		"/sys/firmware/devicetree/base/model",
+		"/sys/class/dmi/id/product_name",
+		"/sys/class/dmi/id/board_name",
+	} {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		if value := strings.TrimSpace(strings.TrimRight(string(raw), "\x00")); value != "" {
+			return value
+		}
+	}
+	return "Unknown device"
+}
+
 func (a *API) systemInfo() map[string]string {
 	version := "unknown"
 	if b, err := os.ReadFile("/opt/roceos/version.json"); err == nil {
@@ -118,8 +136,8 @@ func (a *API) systemInfo() map[string]string {
 	kernel, _ := os.ReadFile("/proc/sys/kernel/osrelease")
 	debian, _ := os.ReadFile("/etc/debian_version")
 	return map[string]string{
-		"architecture":        "arm64",
-		"device":              "FriendlyElec NanoPi R5S",
+		"architecture":        runtime.GOARCH,
+		"device":              hostDevice(),
 		"kernel":              strings.TrimSpace(string(kernel)),
 		"inextos_version":     version,
 		"debian_version":      strings.TrimSpace(string(debian)),
