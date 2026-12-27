@@ -232,7 +232,7 @@ docs/RECOVERY.md
 例如：
 
 ```text
-*.bestvmr.com = https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query
+*.baidu.com = https://xxxxx-xx/dns-query
 ```
 
 保存网络设置后，应用会把它写入 Mihomo 的 `dns.nameserver-policy`，重启后仍然保留。`server:` 前缀会自动去掉。
@@ -253,8 +253,8 @@ docs/RECOVERY.md
 ```yaml
 dns:
   nameserver-policy:
-    "*.bestvmr.com":
-      - "https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query"
+    "*.baidu.com":
+      - "https://xxxxx-xx/dns-query"
 
 hosts:
   example.com: 1.2.3.4
@@ -380,7 +380,7 @@ build/inextos-clash_1.0.0_amd64.deb
 本发布包 SHA-256：
 
 ```text
-cf25cc3d4f0d9cc00b4fd67b4a32bb50c99589e1bf79f5af52c0189026e8f856  inextos-clash_1.0.0_amd64.deb
+508b475c7338d4ee3967828da1a5938d0874d63cab84641875b6576590aad73d  inextos-clash_1.0.0_amd64.deb
 ```
 
 ## 11. 安全说明
