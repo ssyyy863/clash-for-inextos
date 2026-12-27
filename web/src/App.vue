@@ -76,7 +76,8 @@ const remoteAccessLabels = {
   needs_certificate_refresh: '公网 HTTPS 需要更新证书',
   certificate_expired: '证书已过期',
   certificate_not_yet_valid: '证书尚未生效',
-  certificate_unavailable: '无法读取 :8844 证书',
+  certificate_unavailable: '无法读取 IPv6 HTTPS 证书',
+  ipv6_https_disabled: 'IPv6 HTTPS 未启用',
   public_ipv6_unavailable: '未检测到全局公网 IPv6',
 }
 const subscriptionStatusLabels = {
@@ -1056,9 +1057,10 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
       <section v-else-if="page === 'settings'" class="content">
         <div class="page-intro"><p>核心生命周期、管理员账户、界面外观、备份与高级连接信息。</p></div>
         <article class="panel">
-          <div class="panel-heading"><div><h3>公网 HTTPS</h3><p>检查当前 WAN IPv6 与 :8844 证书 SAN 是否匹配。</p></div><button class="button subtle" :disabled="busy" @click="loadRemoteAccess">刷新状态</button></div>
-          <dl class="remote-access-data"><div><dt>当前公网 IPv6</dt><dd>{{ remoteAccess?.current_public_ipv6 || '未检测到' }}</dd></div><div><dt>证书状态</dt><dd>{{ remoteAccessLabels[remoteAccess?.certificate_status] || '尚未检查' }}</dd></div><div v-if="remoteAccess?.certificate_not_after"><dt>证书到期</dt><dd>{{ new Date(remoteAccess.certificate_not_after).toLocaleString() }}</dd></div></dl>
+          <div class="panel-heading"><div><h3>公网 HTTPS</h3><p>检查当前 WAN IPv6 与实际 IPv6 HTTPS 监听及证书 SAN 是否匹配。</p></div><button class="button subtle" :disabled="busy" @click="loadRemoteAccess">刷新状态</button></div>
+          <dl class="remote-access-data"><div><dt>当前公网 IPv6</dt><dd>{{ remoteAccess?.current_public_ipv6 || '未检测到' }}</dd></div><div><dt>证书状态</dt><dd>{{ remoteAccessLabels[remoteAccess?.certificate_status] || '尚未检查' }}</dd></div><div v-if="remoteAccess?.https_port"><dt>HTTPS 端口</dt><dd>{{ remoteAccess.https_port }}</dd></div><div v-if="remoteAccess?.certificate_not_after"><dt>证书到期</dt><dd>{{ new Date(remoteAccess.certificate_not_after).toLocaleString() }}</dd></div></dl>
           <p v-if="remoteAccess?.certificate_status === 'needs_certificate_refresh'" class="empty-inline remote-access-note">需要重新签发与当前公网 IPv6 匹配的证书；此页只检查状态，暂不执行签发。</p>
+          <p v-if="remoteAccess?.certificate_status === 'ipv6_https_disabled'" class="empty-inline remote-access-note">当前 iNextOS 没有监听 IPv6 HTTPS；请先在系统设置中启用 IPv6 公网访问并配置证书。</p>
         </article>
         <article class="panel">
           <div class="panel-heading"><div><h3>诊断与支持</h3><p>诊断检查运行状态；报告会自动排除凭据、订阅 URL、原始配置和私钥。</p></div><div class="row-actions"><button class="button subtle" :disabled="diagnosticBusy" @click="runDiagnostics">{{ diagnosticBusy ? '检查中…' : '运行诊断' }}</button><button class="button primary" :disabled="supportBusy" @click="downloadSupportBundle">{{ supportBusy ? '生成中…' : '下载诊断报告' }}</button></div></div>
