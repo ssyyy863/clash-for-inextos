@@ -845,7 +845,7 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
 
     <main class="main">
       <header class="topbar">
-        <div><span class="eyebrow">iNextOS · NanoPi R5S</span><h1>{{ { overview: '运行概览', subscriptions: '订阅管理', console: 'Mihomo 控制台', network: '网络代理', updates: '更新', settings: '设置', about: '关于' }[page] }}</h1></div>
+        <div><span class="eyebrow">iNextOS · {{ system?.device || '—' }}</span><h1>{{ { overview: '运行概览', subscriptions: '订阅管理', console: 'Mihomo 控制台', network: '网络代理', updates: '更新', settings: '设置', about: '关于' }[page] }}</h1></div>
         <div class="top-actions">
           <span class="status-pill" :class="status?.running ? 'ok' : status?.process_alive ? 'warn' : 'off'"><i></i>{{ status?.running ? '运行中' : status?.process_alive ? 'Controller 异常' : '已停止' }}</span>
           <div class="notification-wrap">
@@ -889,7 +889,7 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
 
         <div class="lower-grid">
           <article class="panel traffic-panel"><div class="panel-heading"><div><h3>流量</h3><p>实时速率与累计用量</p></div><span class="connection-count">{{ traffic?.active_connections || 0 }} 条连接</span></div><div class="traffic-values"><div><span class="traffic-arrow up">↑</span><small>上传</small><strong>{{ bytes(rates.upload) }}/s</strong></div><div><span class="traffic-arrow down">↓</span><small>下载</small><strong>{{ bytes(rates.download) }}/s</strong></div></div><div class="traffic-foot"><span>累计上传 {{ bytes(traffic?.total_upload_bytes) }} · 累计下载 {{ bytes(traffic?.total_download_bytes) }}</span><strong>{{ traffic?.active_connections || 0 }} 条</strong></div></article>
-          <article class="panel system-panel"><div class="panel-heading"><div><h3>设备信息</h3><p>系统只读状态</p></div><span class="device-chip">ARM64</span></div><dl><div><dt>设备</dt><dd>{{ system?.device || 'FriendlyElec NanoPi R5S' }}</dd></div><div><dt>系统</dt><dd>iNextOS {{ system?.inextos_version || '—' }}</dd></div><div><dt>内核</dt><dd>{{ system?.kernel || '—' }}</dd></div><div><dt>项目版本</dt><dd :title="status?.version || null">{{ system?.application_version || '—' }} · Mihomo {{ compactVersionLabel(status?.version) }}</dd></div><div><dt>模式</dt><dd>{{ modeLabels[mode] }}</dd></div><div><dt>Zashboard</dt><dd>{{ system?.dashboard_version || '—' }}</dd></div></dl></article>
+          <article class="panel system-panel"><div class="panel-heading"><div><h3>设备信息</h3><p>系统只读状态</p></div><span class="device-chip">{{ (system?.architecture || '—').toUpperCase() }}</span></div><dl><div><dt>设备</dt><dd>{{ system?.device || '—' }}</dd></div><div><dt>系统</dt><dd>iNextOS {{ system?.inextos_version || '—' }}</dd></div><div><dt>内核</dt><dd>{{ system?.kernel || '—' }}</dd></div><div><dt>项目版本</dt><dd :title="status?.version || null">{{ system?.application_version || '—' }} · Mihomo {{ compactVersionLabel(status?.version) }}</dd></div><div><dt>模式</dt><dd>{{ modeLabels[mode] }}</dd></div><div><dt>Zashboard</dt><dd>{{ system?.dashboard_version || '—' }}</dd></div></dl></article>
         </div>
         <div class="footnote"><span>ⓘ</span>节点、策略组、连接和实时日志请在 Mihomo 控制台中管理。</div>
       </section>
@@ -998,7 +998,7 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
             <div class="row-actions update-action-row"><button class="button primary" :disabled="dashboardUpdateBusy || mihomoUpdateBusy || geoUpdateBusy || updateCheckBusy || !updateCheck?.components?.some(item => item.id === 'zashboard' && item.update_available === true)" @click="updateDashboard()">{{ dashboardUpdateBusy ? '处理中…' : '更新 Zashboard' }}</button><button class="button subtle" :disabled="dashboardUpdateBusy || mihomoUpdateBusy || geoUpdateBusy" @click="updateDashboard(true)">恢复上一版面板</button><p v-if="dashboardUpdateMessage" role="status">{{ dashboardUpdateMessage }}</p></div>
             <div class="row-actions update-action-row"><button class="button primary" :disabled="geoUpdateBusy || mihomoUpdateBusy || dashboardUpdateBusy || updateCheckBusy || !geoUpdateAvailable" @click="updateGeo">{{ geoUpdateBusy ? '更新中…' : '更新 Geo 数据' }}</button><p v-if="geoUpdateMessage" role="status">{{ geoUpdateMessage }}</p></div>
           </div>
-          <p class="empty-inline update-note">应用包来自 Clash for iNextOS GitHub 稳定版，下载前会校验 SHA-256 和 ARM64 包版本。安装时保留现有设置并重启管理服务，页面会短暂断开；失败时会自动恢复上一版。更新期间请关闭网络接管。</p>
+          <p class="empty-inline update-note">应用包来自 Clash for iNextOS GitHub 稳定版，下载前会校验 SHA-256 和包版本。安装时保留现有设置并重启管理服务，页面会短暂断开；失败时会自动恢复上一版。更新期间请关闭网络接管。</p>
         </article>
       </section>
 
