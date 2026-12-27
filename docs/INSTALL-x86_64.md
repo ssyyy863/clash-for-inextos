@@ -380,7 +380,7 @@ build/inextos-clash_1.0.0_amd64.deb
 本发布包 SHA-256：
 
 ```text
-508b475c7338d4ee3967828da1a5938d0874d63cab84641875b6576590aad73d  inextos-clash_1.0.0_amd64.deb
+3140b6436227a737f45fdfae023898cc23020d8ebccd306f03fa84916f10e6de  inextos-clash_1.0.0_amd64.deb
 ```
 
 ## 11. 安全说明
