@@ -237,6 +237,31 @@ docs/RECOVERY.md
 
 保存网络设置后，应用会把它写入 Mihomo 的 `dns.nameserver-policy`，重启后仍然保留。`server:` 前缀会自动去掉。
 
+## 6.2 Custom YAML Override
+
+在“网络代理”页面底部有“Custom YAML Override”文本框，可以粘贴自定义 Mihomo YAML 片段。应用会将它**深度合并**到自动生成的配置中：
+
+- 顶层必须是 YAML mapping
+- 嵌套 mapping 会递归合并
+- 标量和列表会覆盖自动生成的值
+- 不能覆盖应用管理的 `external-controller`、`secret`、`mixed-port`、`bind-address`、`allow-lan`、`mode`、`tun`
+- 最大 64 KiB，保存时会校验 YAML
+- 配置保存在运行时状态中，重启后仍然保留
+
+示例：
+
+```yaml
+dns:
+  nameserver-policy:
+    "*.bestvmr.com":
+      - "https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query"
+
+hosts:
+  example.com: 1.2.3.4
+```
+
+如果只是想给单个域名指定 DNS，优先使用页面的“DNS 域名策略”；需要改更多 Mihomo YAML 字段时再使用 Custom YAML Override。
+
 ## 7. 常用管理命令
 
 ```bash
@@ -355,7 +380,7 @@ build/inextos-clash_1.0.0_amd64.deb
 本发布包 SHA-256：
 
 ```text
-7b92ba49b784c1b2fbc7da21fb10194f8bee4666f8d2de63d1700694c7f5bef6  inextos-clash_1.0.0_amd64.deb
+cf25cc3d4f0d9cc00b4fd67b4a32bb50c99589e1bf79f5af52c0189026e8f856  inextos-clash_1.0.0_amd64.deb
 ```
 
 ## 11. 安全说明
