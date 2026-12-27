@@ -191,7 +191,7 @@ func (a *API) networkStatus(w http.ResponseWriter, r *http.Request) {
 			"desired_running":    state.DesiredRunning,
 			"tun_test_confirmed": state.TunTestConfirmed, "tun_supported": false,
 			"helper_status": err.Error(), "tun_stacks": []string{},
-			"lan_proxy": state.LANProxy, "dns": state.DNS,
+			"lan_proxy": state.LANProxy, "dns": state.DNS, "custom_yaml": state.CustomYAML,
 			"lan_clients": clients, "lan_clients_error": safeClientDiscoveryError(clientsErr),
 		})
 		return
@@ -204,7 +204,7 @@ func (a *API) networkStatus(w http.ResponseWriter, r *http.Request) {
 		"desired_running":    state.DesiredRunning,
 		"tun_test_confirmed": response.TunTestConfirmed, "tun_supported": response.Supported,
 		"helper_status": response.Status, "tun_stacks": response.Stacks,
-		"lan_proxy": state.LANProxy, "dns": state.DNS,
+		"lan_proxy": state.LANProxy, "dns": state.DNS, "custom_yaml": state.CustomYAML,
 		"lan_clients": clients, "lan_clients_error": safeClientDiscoveryError(clientsErr),
 	})
 }
@@ -247,6 +247,7 @@ func (a *API) setNetworkSettings(w http.ResponseWriter, r *http.Request) {
 		TunStrictRoute  *bool            `json:"tun_strict_route"`
 		LANProxy        LANProxySettings `json:"lan_proxy"`
 		DNS             DNSSettings      `json:"dns"`
+		CustomYAML      string           `json:"custom_yaml"`
 	}
 	if err := decodeJSON(w, r, &input, 32<<10); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid network settings")
@@ -274,6 +275,7 @@ func (a *API) setNetworkSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	state.LANProxy = input.LANProxy
 	state.DNS = input.DNS
+	state.CustomYAML = input.CustomYAML
 	if err := normalizeNetworkSettings(&state); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
