@@ -19,11 +19,13 @@ const networkSettings = ref({
   tun_strict_route: false,
   lan_proxy: { enabled: false, mode: 'all', clients: [], bypass_cidrs: [] },
   dns: { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [], nameserver_policy: {} },
+  custom_yaml: '',
 })
 const newLANClient = ref({ name: '', ip: '', mac: '', action: 'direct' })
 const bypassCIDRText = ref('')
 const customDNSText = ref('')
 const nameserverPolicyText = ref('')
+const customYAMLText = ref('')
 const groups = ref([])
 const subscriptions = ref([])
 const updateCheck = ref(null)
@@ -380,10 +382,12 @@ async function loadNetwork() {
       tun_strict_route: network.value.tun_strict_route || false,
       lan_proxy: JSON.parse(JSON.stringify(network.value.lan_proxy || { enabled: false, mode: 'all', clients: [], bypass_cidrs: [] })),
       dns: JSON.parse(JSON.stringify(network.value.dns || { enabled: false, ipv6: false, mode: 'recommended', custom_nameservers: [], nameserver_policy: {} })),
+      custom_yaml: network.value.custom_yaml || '',
     }
     bypassCIDRText.value = networkSettings.value.lan_proxy.bypass_cidrs.join('\n')
     customDNSText.value = networkSettings.value.dns.custom_nameservers.join('\n')
     nameserverPolicyText.value = Object.entries(networkSettings.value.dns.nameserver_policy || {}).flatMap(([domain, servers]) => (servers || []).map((server) => `${domain} = ${server}`)).join('\n')
+    customYAMLText.value = networkSettings.value.custom_yaml || ''
     newLANClient.value.action = networkSettings.value.lan_proxy.mode === 'selected' ? 'proxy' : 'direct'
   } catch (err) { error.value = err.message }
 }
@@ -469,6 +473,7 @@ async function saveNetworkSettings() {
     settings.lan_proxy.bypass_cidrs = splitNetworkLines(bypassCIDRText.value)
     settings.dns.custom_nameservers = splitNetworkLines(customDNSText.value)
     settings.dns.nameserver_policy = parseNameserverPolicy(nameserverPolicyText.value)
+    settings.custom_yaml = customYAMLText.value
     network.value = await api('/api/network/settings', { method: 'POST', body: JSON.stringify(settings) })
     await loadNetwork()
     message.value = network.value.capture_active ? '网络接管已开启，自动恢复观察期仍在运行' : '网络设置已保存'
@@ -1003,6 +1008,14 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
         <article class="panel">
           <div class="panel-heading"><div><h3>DNS 域名策略</h3><p>为指定域名指定 DNS 上游；每行一条：域名 = 上游服务器。支持 DoH URL，例如 *.bestvmr.com = https://dns.example.com/dns-query。</p></div></div>
           <label class="network-field">nameserver-policy<textarea v-model="nameserverPolicyText" rows="4" placeholder="*.bestvmr.com = https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query" :disabled="busy || network?.capture_active"></textarea></label>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading"><div><h3>Custom YAML Override</h3><p>将自定义 YAML 片段深度合并到生成的 Mihomo 配置中；适合覆盖 dns、rules、proxy-groups、proxies 等。不能覆盖应用管理的 external-controller、secret、mixed-port、bind-address、allow-lan、mode、tun。</p></div></div>
+          <label class="network-field">自定义 YAML<textarea v-model="customYAMLText" rows="8" placeholder="dns:
+  nameserver-policy:
+    &quot;*.bestvmr.com&quot;:
+      - &quot;https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query&quot;" :disabled="busy || network?.capture_active"></textarea></label>
         </article>
 
         <article class="panel network-actions">
