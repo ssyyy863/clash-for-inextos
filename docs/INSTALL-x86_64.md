@@ -148,7 +148,38 @@ http://<路由器LAN地址>:18080/
 - 监听地址必须是明确的 IP 地址，不能使用 `0.0.0.0` 或主机名
 - 如果通过反向代理或 iNextOS 桌面嵌入页面，请同时把来源地址加入 `security.frame_ancestors`
 
-### 5.3 首次初始化管理员
+### 5.3 创建桌面图标 / 快捷方式
+
+Debian 安装包不会自动在 iNextOS 桌面创建快捷方式，因为每台路由器的 LAN 地址不同，而且桌面快捷方式保存在 iNextOS 的用户布局中。安装完成后请手动添加一次：
+
+1. 登录 iNextOS 桌面
+2. 选择“添加桌面快捷方式”或“新建快捷方式”
+3. 名称填写：`Clash`
+4. 地址填写：
+   ```text
+   http://<路由器LAN地址>:18080/
+   ```
+   例如 `http://10.10.10.254:18080/`
+5. 图标可以使用：
+   - 安装包里自带的 `inextos-clash.png`
+   - 或者图标 URL：
+     ```text
+     http://<路由器LAN地址>:18080/icon-128.png
+     ```
+6. 打开方式选择：`桌面内`（iframe）
+7. 保存后刷新桌面；如果图标仍未出现，重新登录 iNextOS 桌面或清理浏览器缓存
+
+安装包中的图标文件也位于：
+
+```text
+/usr/share/icons/hicolor/64x64/apps/inextos-clash.png
+/usr/share/icons/hicolor/128x128/apps/inextos-clash.png
+/usr/share/icons/hicolor/256x256/apps/inextos-clash.png
+```
+
+> 不要通过修改 iNextOS SQLite 数据库来批量创建快捷方式。不同设备上的桌面布局和 LAN 地址不同，手动在桌面界面添加快捷方式最稳妥，也便于以后自行删除或更换图标。
+
+### 5.4 首次初始化管理员
 
 - 从本机或局域网访问时，首次打开页面可以直接创建管理员
 - 用户名：3–32 位 ASCII 字母、数字、点、下划线、连字符
