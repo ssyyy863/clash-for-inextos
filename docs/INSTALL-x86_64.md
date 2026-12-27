@@ -221,6 +221,22 @@ docs/TUN.md
 docs/RECOVERY.md
 ```
 
+## 6.1 DNS 域名策略（nameserver-policy）
+
+在 Clash for iNextOS 的“网络代理”页面中，找到“DNS 域名策略”文本框，每行填写：
+
+```text
+域名 = 上游服务器
+```
+
+例如：
+
+```text
+*.bestvmr.com = https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query
+```
+
+保存网络设置后，应用会把它写入 Mihomo 的 `dns.nameserver-policy`，重启后仍然保留。`server:` 前缀会自动去掉。
+
 ## 7. 常用管理命令
 
 ```bash
@@ -339,7 +355,7 @@ build/inextos-clash_1.0.0_amd64.deb
 本发布包 SHA-256：
 
 ```text
-472414d1ccca966d52b4c3c3abdc017abf5fffb1478997ada43d715c5a77a9fb  inextos-clash_1.0.0_amd64.deb
+7b92ba49b784c1b2fbc7da21fb10194f8bee4666f8d2de63d1700694c7f5bef6  inextos-clash_1.0.0_amd64.deb
 ```
 
 ## 11. 安全说明
