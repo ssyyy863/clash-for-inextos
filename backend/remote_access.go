@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,6 +21,7 @@ type remoteAccessStatus struct {
 	CertificateStatus   string `json:"certificate_status"`
 	CertificateSANMatch bool   `json:"certificate_san_matches"`
 	CertificateNotAfter string `json:"certificate_not_after,omitempty"`
+	HTTPSPort           int    `json:"https_port,omitempty"`
 }
 
 func (a *API) remoteAccess(w http.ResponseWriter, _ *http.Request) {
@@ -28,6 +30,42 @@ func (a *API) remoteAccess(w http.ResponseWriter, _ *http.Request) {
 		a.recordEvent("certificate_warning")
 	}
 	writeJSON(w, http.StatusOK, status)
+}
+
+var ipv6HTTPSListenPattern = regexp.MustCompile(`(?m)^\s*listen\s+\[::\]:(\d+)\b[^;\n]*\bssl\b`)
+
+func parseIPv6HTTPSPorts(content []byte) []int {
+	matches := ipv6HTTPSListenPattern.FindAllSubmatch(content, -1)
+	seen := make(map[int]struct{}, len(matches))
+	ports := make([]int, 0, len(matches))
+	for _, match := range matches {
+		port, err := strconv.Atoi(string(match[1]))
+		if err != nil || port < 1 || port > 65535 {
+			continue
+		}
+		if _, ok := seen[port]; !ok {
+			seen[port] = struct{}{}
+			ports = append(ports, port)
+		}
+	}
+	sort.Ints(ports)
+	return ports
+}
+
+func ipv6HTTPSPorts() []int {
+	for _, path := range []string{
+		"/etc/nginx/sites-enabled/roceos.conf",
+		"/etc/nginx/conf.d/roceos.conf",
+	} {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		if ports := parseIPv6HTTPSPorts(content); len(ports) > 0 {
+			return ports
+		}
+	}
+	return nil
 }
 
 func inspectRemoteAccess() remoteAccessStatus {
@@ -41,9 +79,22 @@ func inspectRemoteAccess() remoteAccessStatus {
 	}
 
 	status := remoteAccessStatus{CurrentPublicIPv6: address.String()}
+	ports := ipv6HTTPSPorts()
+	if len(ports) == 0 {
+		status.CertificateStatus = "ipv6_https_disabled"
+		return status
+	}
+	port := ports[0]
+	for _, candidate := range ports {
+		if candidate == 8844 {
+			port = candidate
+			break
+		}
+	}
+	status.HTTPSPort = port
 	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer cancel()
-	certificate, err := readLoopbackCertificate(ctx, "[::1]:8844", address.String())
+	certificate, err := readLoopbackCertificate(ctx, net.JoinHostPort("::1", strconv.Itoa(port)), address.String())
 	if err != nil {
 		status.CertificateStatus = "certificate_unavailable"
 		return status
