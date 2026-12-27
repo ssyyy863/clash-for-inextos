@@ -4,7 +4,7 @@
 
 - 软件包版本：`1.0.0`
 - Debian 架构：`amd64`
-- 内置 Mihomo：`v1.19.32`（Linux amd64）
+- 内置 Mihomo：`v1.19.36`（Linux amd64）
 - 安装包：`inextos-clash_1.0.0_amd64.deb`
 
 ## 1. 文件与校验
@@ -345,7 +345,7 @@ sudo inextos-clash network-rollback
 
 - 后端：Go 1.26.0，`GOOS=linux GOARCH=amd64 CGO_ENABLED=0`
 - 前端：pnpm 构建 `web/`
-- 内置 Mihomo：`v1.19.32` Linux amd64
+- 内置 Mihomo：`v1.19.36` Linux amd64
 - Debian 架构：`amd64`
 - Zashboard：项目内置的 `v3.29.1` 静态资源
 
@@ -380,7 +380,7 @@ build/inextos-clash_1.0.0_amd64.deb
 本发布包 SHA-256：
 
 ```text
-3140b6436227a737f45fdfae023898cc23020d8ebccd306f03fa84916f10e6de  inextos-clash_1.0.0_amd64.deb
+c75cde323fb619cb82a74d5281ea7d0940aba5f254b51dcc57cc1a391b420971  inextos-clash_1.0.0_amd64.deb
 ```
 
 ## 11. 安全说明
