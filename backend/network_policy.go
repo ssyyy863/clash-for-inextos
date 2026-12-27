@@ -26,10 +26,11 @@ type LANProxySettings struct {
 }
 
 type DNSSettings struct {
-	Enabled           bool     `json:"enabled"`
-	IPv6              bool     `json:"ipv6"`
-	Mode              string   `json:"mode"`
-	CustomNameservers []string `json:"custom_nameservers"`
+	Enabled           bool                `json:"enabled"`
+	IPv6              bool                `json:"ipv6"`
+	Mode              string              `json:"mode"`
+	CustomNameservers []string            `json:"custom_nameservers"`
+	NameserverPolicy  map[string][]string `json:"nameserver_policy,omitempty"`
 }
 
 type LANNeighbor struct {
@@ -44,7 +45,7 @@ func defaultLANProxySettings() LANProxySettings {
 }
 
 func defaultDNSSettings() DNSSettings {
-	return DNSSettings{Mode: "recommended", CustomNameservers: []string{}}
+	return DNSSettings{Mode: "recommended", CustomNameservers: []string{}, NameserverPolicy: map[string][]string{}}
 }
 
 func normalizeNetworkSettings(state *RuntimeState) error {
@@ -80,6 +81,9 @@ func normalizeNetworkSettings(state *RuntimeState) error {
 	}
 	if state.DNS.CustomNameservers == nil {
 		state.DNS.CustomNameservers = []string{}
+	}
+	if state.DNS.NameserverPolicy == nil {
+		state.DNS.NameserverPolicy = map[string][]string{}
 	}
 	lan, err := normalizeLANProxySettings(state.LANProxy)
 	if err != nil {
@@ -194,9 +198,39 @@ func normalizeDNSSettings(settings DNSSettings) (DNSSettings, error) {
 	if settings.Enabled && settings.Mode == "custom" && len(servers) == 0 {
 		return DNSSettings{}, errors.New("custom DNS mode requires at least one unicast IP upstream")
 	}
+	if len(settings.NameserverPolicy) > 32 {
+		return DNSSettings{}, errors.New("nameserver-policy supports at most 32 domains")
+	}
+	policy := make(map[string][]string, len(settings.NameserverPolicy))
+	for domain, upstreams := range settings.NameserverPolicy {
+		domain = strings.TrimSpace(domain)
+		if domain == "" || len(domain) > 255 || strings.ContainsAny(domain, " \t\r\n") {
+			return DNSSettings{}, errors.New("nameserver-policy domain is invalid")
+		}
+		if len(upstreams) == 0 || len(upstreams) > 4 {
+			return DNSSettings{}, errors.New("nameserver-policy supports 1 to 4 upstreams per domain")
+		}
+		values := make([]string, 0, len(upstreams))
+		seen := make(map[string]struct{}, len(upstreams))
+		for _, raw := range upstreams {
+			value := strings.TrimSpace(raw)
+			if strings.HasPrefix(strings.ToLower(value), "server:") {
+				value = strings.TrimSpace(value[len("server:"):])
+			}
+			if value == "" || len(value) > 512 || strings.ContainsAny(value, " \t\r\n") {
+				return DNSSettings{}, errors.New("nameserver-policy upstream is invalid")
+			}
+			if _, ok := seen[value]; !ok {
+				seen[value] = struct{}{}
+				values = append(values, value)
+			}
+		}
+		policy[domain] = values
+	}
 	return DNSSettings{
 		Enabled: settings.Enabled, IPv6: settings.IPv6,
 		Mode: settings.Mode, CustomNameservers: servers,
+		NameserverPolicy: policy,
 	}, nil
 }
 
@@ -205,7 +239,7 @@ func networkCaptureActive(state RuntimeState) bool {
 }
 
 func networkDNSRequired(state RuntimeState) bool {
-	return state.TunEnabled || state.DNS.Enabled
+	return state.TunEnabled || state.DNS.Enabled || len(state.DNS.NameserverPolicy) > 0
 }
 
 func sameNetworkSettings(a, b RuntimeState) bool {
@@ -302,11 +336,15 @@ func networkDNSConfig(state RuntimeState) map[string]any {
 		servers = append([]string(nil), state.DNS.CustomNameservers...)
 	}
 	allowIPv6 := state.DNS.IPv6 || (state.TunEnabled && !state.DNS.Enabled)
-	return map[string]any{
+	dns := map[string]any{
 		"enable": true, "listen": "127.0.0.1:1053", "ipv6": allowIPv6,
 		"enhanced-mode": "redir-host", "default-nameserver": []string{"223.5.5.5"},
 		"nameserver": servers,
 	}
+	if len(state.DNS.NameserverPolicy) > 0 {
+		dns["nameserver-policy"] = state.DNS.NameserverPolicy
+	}
+	return dns
 }
 
 func networkPolicyRules(state RuntimeState) []any {
