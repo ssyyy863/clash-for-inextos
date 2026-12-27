@@ -1006,16 +1006,16 @@ onUnmounted(() => { window.clearInterval(timer); window.clearInterval(eventTimer
         </article>
 
         <article class="panel">
-          <div class="panel-heading"><div><h3>DNS 域名策略</h3><p>为指定域名指定 DNS 上游；每行一条：域名 = 上游服务器。支持 DoH URL，例如 *.bestvmr.com = https://dns.example.com/dns-query。</p></div></div>
-          <label class="network-field">nameserver-policy<textarea v-model="nameserverPolicyText" rows="4" placeholder="*.bestvmr.com = https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query" :disabled="busy || network?.capture_active"></textarea></label>
+          <div class="panel-heading"><div><h3>DNS 域名策略</h3><p>为指定域名指定 DNS 上游；每行一条：域名 = 上游服务器。支持 DoH URL，例如 *.baidu.com = https://xxxxx-xx/dns-query。</p></div></div>
+          <label class="network-field">nameserver-policy<textarea v-model="nameserverPolicyText" rows="4" placeholder="*.baidu.com = https://xxxxx-xx/dns-query" :disabled="busy || network?.capture_active"></textarea></label>
         </article>
 
         <article class="panel">
           <div class="panel-heading"><div><h3>Custom YAML Override</h3><p>将自定义 YAML 片段深度合并到生成的 Mihomo 配置中；适合覆盖 dns、rules、proxy-groups、proxies 等。不能覆盖应用管理的 external-controller、secret、mixed-port、bind-address、allow-lan、mode、tun。</p></div></div>
           <label class="network-field">自定义 YAML<textarea v-model="customYAMLText" rows="8" placeholder="dns:
   nameserver-policy:
-    &quot;*.bestvmr.com&quot;:
-      - &quot;https://909721-7tu6lwjvk9npao8x.alidns.com/dns-query&quot;" :disabled="busy || network?.capture_active"></textarea></label>
+    &quot;*.baidu.com&quot;:
+      - &quot;https://xxxxx-xx/dns-query&quot;" :disabled="busy || network?.capture_active"></textarea></label>
         </article>
 
         <article class="panel network-actions">
