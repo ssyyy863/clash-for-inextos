@@ -6,7 +6,7 @@ Clash for iNextOS is an ARM64 management application for Mihomo on iNextOS. It p
 
 - Target: FriendlyElec NanoPi R5S running iNextOS.
 - Internal iNextOS desktop shortcut: use the device's LAN address on port `18080` in `桌面内` mode.
-- Separate HTTPS entry: port `8844`, served by the existing iNextOS Nginx configuration.
+- Separate HTTPS entry: served by the existing iNextOS Nginx IPv6 HTTPS listener; the application reports the actual listener port and certificate status.
 - Backend controller and Mihomo mixed port bind to loopback. TUN is opt-in and runs through a separate privileged helper.
 
 The in-app update center checks stable application releases from [GitHub Releases](https://github.com/ch528/clash-for-inextos/releases). Downloads are checked against the release SHA-256 digest before installation; failed health checks restore the prior package.
