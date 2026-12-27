@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"go.yaml.in/yaml/v3"
 )
 
 type LANClientPolicy struct {
@@ -85,6 +87,11 @@ func normalizeNetworkSettings(state *RuntimeState) error {
 	if state.DNS.NameserverPolicy == nil {
 		state.DNS.NameserverPolicy = map[string][]string{}
 	}
+	customYAML, err := normalizeCustomYAML(state.CustomYAML)
+	if err != nil {
+		return err
+	}
+	state.CustomYAML = customYAML
 	lan, err := normalizeLANProxySettings(state.LANProxy)
 	if err != nil {
 		return err
@@ -234,6 +241,58 @@ func normalizeDNSSettings(settings DNSSettings) (DNSSettings, error) {
 	}, nil
 }
 
+var protectedCustomYAMLKeys = map[string]struct{}{
+	"external-controller": {}, "secret": {}, "mixed-port": {}, "bind-address": {},
+	"allow-lan": {}, "mode": {}, "tun": {},
+}
+
+func normalizeCustomYAML(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	if len(raw) > 64*1024 {
+		return "", errors.New("custom YAML exceeds the 64 KiB limit")
+	}
+	var root map[string]any
+	if err := yaml.Unmarshal([]byte(raw), &root); err != nil {
+		return "", fmt.Errorf("custom YAML is invalid: %w", err)
+	}
+	if len(root) == 0 {
+		return "", nil
+	}
+	for key := range root {
+		if _, blocked := protectedCustomYAMLKeys[strings.ToLower(strings.TrimSpace(key))]; blocked {
+			return "", fmt.Errorf("custom YAML cannot override application-managed key %q", key)
+		}
+	}
+	return raw, nil
+}
+
+func applyCustomYAML(config map[string]any, raw string) error {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	var override map[string]any
+	if err := yaml.Unmarshal([]byte(raw), &override); err != nil {
+		return err
+	}
+	mergeYAMLMap(config, override)
+	return nil
+}
+
+func mergeYAMLMap(dst, src map[string]any) {
+	for key, value := range src {
+		if existing, ok := dst[key].(map[string]any); ok {
+			if incoming, ok := value.(map[string]any); ok {
+				mergeYAMLMap(existing, incoming)
+				continue
+			}
+		}
+		dst[key] = value
+	}
+}
+
 func networkCaptureActive(state RuntimeState) bool {
 	return state.TunEnabled || state.LANProxy.Enabled || state.DNS.Enabled
 }
@@ -252,7 +311,8 @@ func sameNetworkSettings(a, b RuntimeState) bool {
 		a.TunAutoRedirect == b.TunAutoRedirect &&
 		a.TunStrictRoute == b.TunStrictRoute &&
 		reflect.DeepEqual(a.LANProxy, b.LANProxy) &&
-		reflect.DeepEqual(a.DNS, b.DNS)
+		reflect.DeepEqual(a.DNS, b.DNS) &&
+		a.CustomYAML == b.CustomYAML
 }
 
 func safeClientDiscoveryError(err error) string {
