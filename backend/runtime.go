@@ -32,6 +32,7 @@ type RuntimeState struct {
 	TunStrictRoute   bool             `json:"tun_strict_route"`
 	LANProxy         LANProxySettings `json:"lan_proxy"`
 	DNS              DNSSettings      `json:"dns"`
+	CustomYAML       string           `json:"custom_yaml,omitempty"`
 	TunTestConfirmed bool             `json:"tun_test_confirmed"`
 	PID              int              `json:"pid,omitempty"`
 	StartedAt        time.Time        `json:"started_at,omitempty"`
@@ -261,6 +262,9 @@ func minimalConfig(state RuntimeState, secret string) string {
 	}
 	if dns := networkDNSConfig(state); dns != nil {
 		config["dns"] = dns
+	}
+	if state.CustomYAML != "" {
+		_ = applyCustomYAML(config, state.CustomYAML)
 	}
 	data, _ := yaml.Marshal(config)
 	return string(data)
