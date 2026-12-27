@@ -2,6 +2,15 @@
 
 Clash for iNextOS is an ARM64 management application for Mihomo on iNextOS. It provides a web interface for subscriptions, proxy groups, runtime controls, backups, diagnostics, and component updates. Zashboard is served through the authenticated backend, which keeps the Mihomo controller secret on the device.
 
+## x86_64 / amd64 构建
+
+本 fork 增加了 x86_64 构建脚本和中文安装说明：
+
+- 构建脚本：`packaging/build-amd64.sh`
+- 安装说明：`docs/INSTALL-x86_64.md`
+
+发布包文件名为 `inextos-clash_1.0.0_amd64.deb`，安装后默认监听 `127.0.0.1:18080` 和 `192.168.100.1:18080`；使用其他 LAN 地址时请按安装说明修改 `/etc/inextos-clash/app.yaml`。
+
 ## Device and access
 
 - Target: FriendlyElec NanoPi R5S running iNextOS.
