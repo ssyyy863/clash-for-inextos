@@ -119,6 +119,11 @@ func renderSubscription(body []byte, state RuntimeState, secret string) ([]byte,
 			safe["rules"] = []string{"MATCH,PROXY"}
 		}
 	}
+	if state.CustomYAML != "" {
+		if err := applyCustomYAML(safe, state.CustomYAML); err != nil {
+			return nil, 0, fmt.Errorf("custom YAML is invalid: %w", err)
+		}
+	}
 	result, err := yaml.Marshal(safe)
 	return result, len(proxies), err
 }
